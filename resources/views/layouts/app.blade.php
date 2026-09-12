@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield("title", "Мой сайт")</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
+        header { background: #2c3e50; color: #fff; padding: 20px 40px; display: flex; align-items: center; justify-content: space-between; }
+        header h1 { font-size: 1.4rem; }
+        nav a { color: #ecf0f1; text-decoration: none; margin-left: 24px; font-size: 1rem; transition: color .2s; }
+        nav a:hover { color: #3498db; }
+        main { flex: 1; max-width: 900px; width: 100%; margin: 30px auto; padding: 0 20px; }
+        footer { background: #2c3e50; color: #bdc3c7; text-align: center; padding: 16px; font-size: .9rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Мой сайт</h1>
+        <nav>
+            <a href="{{ route("home") }}">Главная</a>
+            <a href="{{ route("about") }}">О нас</a>
+            <a href="{{ route("contacts") }}">Контакты</a>
+        </nav>
+    </header>
+    <main>
+        @yield("content")
+    </main>
+    <footer>
+        ФИО: Каргин Марк Александрович, группа: 251-321
+    </footer>
+</body>
+</html>
