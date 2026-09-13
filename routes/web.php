@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\MainController;
 
 Route::get('/', [MainController::class, 'index'])->name('home');
@@ -21,3 +22,6 @@ Route::get('/contacts', function () {
 })->name('contacts');
 
 Route::get('/gallery/{id}', [MainController::class, 'gallery'])->name('gallery');
+
+Route::get('/signin', [AuthController::class, 'create'])->name('signin');
+Route::post('/signin', [AuthController::class, 'registration'])->name('signin.register');
