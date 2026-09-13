@@ -34,7 +34,7 @@ view-clear: ## Очистить кэш представлений
 	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c "php artisan view:clear"
 
 tinker: ## Запустить tinker
-	docker run -it --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c "php artisan tinker"
+	docker run -it --rm $(USER_IDS) -e HOME=/tmp -v $(PROJECT):/app -w /app $(IMAGE) bash -c "php artisan tinker"
 
 test: ## Запустить тесты
 	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c "php artisan test"
