@@ -27,7 +27,6 @@ class CommentAuthorizationTest extends TestCase
         $this->actingAs($reader)
             ->post(route('comments.store'), [
                 'article_id' => $article->id,
-                'author' => 'Читатель',
                 'content' => 'Интересная новость!',
             ])
             ->assertRedirect(route('news.show', $article->id));
@@ -35,7 +34,7 @@ class CommentAuthorizationTest extends TestCase
         $this->assertDatabaseHas('comments', [
             'article_id' => $article->id,
             'user_id' => $reader->id,
-            'author' => 'Читатель',
+            'author' => $reader->name,
             'content' => 'Интересная новость!',
         ]);
     }
