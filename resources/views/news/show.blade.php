@@ -1,0 +1,32 @@
+@extends('layouts.app')
+
+@section('title', 'Новость: ' . $article->title)
+
+@section('content')
+    <h2>{{ $article->title }}</h2>
+
+    @if (session('success'))
+        <div style="margin-top:12px; padding:10px 14px; background:#e8f5e9; border:1px solid #a5d6a7; border-radius:6px; color:#2e7d32;">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if ($article->image)
+        <img src="{{ $article->image }}" alt="{{ $article->title }}" style="margin-top:16px; max-width:100%; max-height:300px; border-radius:8px;">
+    @endif
+
+    <p style="margin-top:16px; line-height:1.7; white-space:pre-line;">{{ $article->content }}</p>
+
+    <small style="color:#777; display:block; margin-top:16px;">{{ $article->created_at->format('d.m.Y H:i') }}</small>
+
+    <div style="margin-top:20px;">
+        <a href="{{ route('news') }}" style="margin-right:12px;">&larr; К списку новостей</a>
+        <a href="{{ route('news.edit', $article) }}" style="margin-right:12px;">Редактировать</a>
+        <form method="POST" action="{{ route('news.destroy', $article) }}" style="display:inline;"
+              onsubmit="return confirm('Удалить новость?');">
+            @csrf
+            @method('DELETE')
+            <button type="submit" style="background:none; border:none; color:#c0392b; cursor:pointer; text-decoration:underline; font-size:1rem;">Удалить</button>
+        </form>
+    </div>
+@endsection

@@ -24,6 +24,7 @@
             <a href="{{ route("contacts") }}">Контакты</a>
             <a href="{{ route("signin") }}">Регистрация</a>
             <a href="{{ route("news") }}">Новости</a>
+            <a href="{{ route("news.create") }}">Создать новость</a>
         </nav>
     </header>
     <main>
