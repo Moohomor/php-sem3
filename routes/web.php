@@ -27,13 +27,20 @@ Route::get('/gallery/{id}', [MainController::class, 'gallery'])->name('gallery')
 
 Route::get('/signin', [AuthController::class, 'create'])->name('signin');
 Route::post('/signin', [AuthController::class, 'registration'])->name('signin.register');
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/news', [ArticleController::class, 'index'])->name('news');
-Route::get('/news/create', [ArticleController::class, 'create'])->name('news.create');
-Route::post('/news', [ArticleController::class, 'store'])->name('news.store');
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/news/create', [ArticleController::class, 'create'])->name('news.create');
+    Route::post('/news', [ArticleController::class, 'store'])->name('news.store');
+    Route::get('/news/{article}/edit', [ArticleController::class, 'edit'])->name('news.edit');
+    Route::put('/news/{article}', [ArticleController::class, 'update'])->name('news.update');
+    Route::delete('/news/{article}', [ArticleController::class, 'destroy'])->name('news.destroy');
+});
+
 Route::get('/news/{article}', [ArticleController::class, 'show'])->name('news.show');
-Route::get('/news/{article}/edit', [ArticleController::class, 'edit'])->name('news.edit');
-Route::put('/news/{article}', [ArticleController::class, 'update'])->name('news.update');
-Route::delete('/news/{article}', [ArticleController::class, 'destroy'])->name('news.destroy');
 
 Route::resource('comments', CommentController::class);
