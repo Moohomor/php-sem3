@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\NewArticleMail;
 use App\Models\Article;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class ArticleController extends Controller
 {
@@ -31,6 +34,9 @@ class ArticleController extends Controller
         ]);
 
         $article = Article::create($validated);
+
+        $moderators = User::whereHas('role', fn ($q) => $q->where('slug', 'moderator'))->get();
+        Mail::to($moderators)->send(new NewArticleMail($article));
 
         return redirect()->route('news.show', $article)
             ->with('success', 'Новость успешно добавлена.');
