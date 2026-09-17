@@ -6,42 +6,41 @@ use App\Mail\NewArticleMail;
 use App\Models\Article;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Queue\InteractsWithQueue;
-use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * ЛР10: «очень длинная» задача очереди (драйвер database) —
- * перенос отправки письма модераторам о новой статье.
- * Воркер: php artisan queue:work database --sleep=1
+ * ЛР10: «очень долгая» задача очереди (драйвер database).
+ * Переносит из ArticleController::store отправку письма модераторам
+ * о новой статье. Диспатч: VeryLongJob::dispatch($article->id).
+ * Воркер: php artisan queue:work database --sleep=1.
  */
 class VeryLongJob implements ShouldQueue
 {
-    use InteractsWithQueue, Queueable, SerializesModels;
-
+    use Dispatchable;
     public int $tries = 3;
     public int $timeout = 300;
-    public string $titleToken = 'Ветка 10';
 
-    public int $articleIdMonthly;
+    public int $articleId;
 
-    public function __construct(int $articleIdMonthly)
+    public function __construct(int $articleId)
     {
-        $this->articleIdMonthly = $articleIdMonthly;
+        $this->articleId = $articleId;
     }
 
     public function handle(): void
     {
-        $article = Article::find($this->articleIdMonthly);
+        $article = Article::find($this->articleId);
         if ($article === null) {
             return;
         }
 
-        $moderators = User::whereHas('role', fn ($q) => $q->where('slug', 'moderator'))->get();
-        Log::info('VeryLongJob: отправляю письмо модераторам о статье #{id}', ['id' => $article->id]);
+        $moderatorRole = Role::where('slug', 'moderator')->first();
+        $moderators = $moderatorRole ? $moderatorRole->users()->get() : collect();
+
+        Log::info('VeryLongJob: письмо о статье #{id} уходит модераторам', ['id' => $article->id]);
         Mail::to($moderators)->send(new NewArticleMail($article));
     }
 }
