@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\MainController;
 
 Route::get('/', [MainController::class, 'index'])->name('home');
@@ -34,3 +35,5 @@ Route::get('/news/{article}', [ArticleController::class, 'show'])->name('news.sh
 Route::get('/news/{article}/edit', [ArticleController::class, 'edit'])->name('news.edit');
 Route::put('/news/{article}', [ArticleController::class, 'update'])->name('news.update');
 Route::delete('/news/{article}', [ArticleController::class, 'destroy'])->name('news.destroy');
+
+Route::resource('comments', CommentController::class);

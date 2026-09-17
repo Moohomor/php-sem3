@@ -29,4 +29,47 @@
             <button type="submit" style="background:none; border:none; color:#c0392b; cursor:pointer; text-decoration:underline; font-size:1rem;">Удалить</button>
         </form>
     </div>
+
+    <hr style="margin:28px 0; border:none; border-top:1px solid #ddd;">
+
+    <h3>Комментарии ({{ $article->comments->count() }})</h3>
+
+    @forelse($article->comments as $comment)
+        <div style="margin-top:12px; padding:12px 16px; background:#fff; border:1px solid #ddd; border-radius:8px;">
+            <strong>{{ $comment->author }}</strong>
+            <small style="color:#777;"> · {{ $comment->created_at->format('d.m.Y H:i') }}</small>
+            <p style="margin-top:6px; line-height:1.5;">{{ $comment->content }}</p>
+            <div style="margin-top:8px;">
+                <a href="{{ route('comments.edit', $comment) }}" style="margin-right:10px; font-size:.9rem;">Редактировать</a>
+                <form method="POST" action="{{ route('comments.destroy', $comment) }}" style="display:inline;"
+                      onsubmit="return confirm('Удалить комментарий?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" style="background:none; border:none; color:#c0392b; cursor:pointer; font-size:.9rem; text-decoration:underline;">Удалить</button>
+                </form>
+            </div>
+        </div>
+    @empty
+        <p style="margin-top:12px; color:#777;">Комментариев пока нет.</p>
+    @endforelse
+
+    <h3 style="margin-top:28px;">Оставить комментарий</h3>
+    <form method="POST" action="{{ route('comments.store') }}" style="margin-top:12px; max-width:520px;">
+        @csrf
+        <input type="hidden" name="article_id" value="{{ $article->id }}">
+
+        <label for="author" style="display:block; margin-bottom:4px; font-weight:bold;">Имя</label>
+        <input id="author" type="text" name="author" value="{{ old('author') }}" required
+               style="width:100%; margin-bottom:14px; padding:8px 10px; border:1px solid #ccc; border-radius:6px;">
+
+        <label for="content" style="display:block; margin-bottom:4px; font-weight:bold;">Комментарий</label>
+        <textarea id="content" name="content" rows="4" required
+                  style="width:100%; margin-bottom:16px; padding:8px 10px; border:1px solid #ccc; border-radius:6px;">{{ old('content') }}</textarea>
+
+        @error('content')
+            <div style="color:#c0392b; margin-bottom:10px;">{{ $message }}</div>
+        @enderror
+
+        <button type="submit" style="padding:10px 18px; background:#2c3e50; color:#fff; border:none; border-radius:6px; cursor:pointer;">Отправить</button>
+    </form>
 @endsection
