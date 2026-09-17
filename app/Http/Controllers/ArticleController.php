@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\NewArticleMail;
+use App\Jobs\VeryLongJob;
 use App\Models\Article;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class ArticleController extends Controller
         $article = Article::create($validated);
 
         $moderators = User::whereHas('role', fn ($q) => $q->where('slug', 'moderator'))->get();
-        Mail::to($moderators)->send(new NewArticleMail($article));
+        VeryLongJob::dispatch($article->id);
 
         return redirect()->route('news.show', $article)
             ->with('success', 'Новость успешно добавлена.');
