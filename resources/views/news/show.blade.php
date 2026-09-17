@@ -21,15 +21,17 @@
 
     <div style="margin-top:20px;">
         <a href="{{ route('news') }}" style="margin-right:12px;">&larr; К списку новостей</a>
-        @auth
+        @can('update', $article)
             <a href="{{ route('news.edit', $article) }}" style="margin-right:12px;">Редактировать</a>
+        @endcan
+        @can('delete', $article)
             <form method="POST" action="{{ route('news.destroy', $article) }}" style="display:inline;"
                   onsubmit="return confirm('Удалить новость?');">
                 @csrf
                 @method('DELETE')
                 <button type="submit" style="background:none; border:none; color:#c0392b; cursor:pointer; text-decoration:underline; font-size:1rem;">Удалить</button>
             </form>
-        @endauth
+        @endcan
     </div>
 
     <hr style="margin:28px 0; border:none; border-top:1px solid #ddd;">

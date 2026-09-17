@@ -25,7 +25,9 @@
             <a href="{{ route("news") }}">Новости</a>
             @auth
                 <span style="color:#ecf0f1;">{{ Auth::user()->name }}</span>
-                <a href="{{ route("news.create") }}">Создать новость</a>
+                @can('create', App\Models\Article::class)
+                    <a href="{{ route("news.create") }}">Создать новость</a>
+                @endcan
                 <form method="POST" action="{{ route('logout') }}" style="display:inline;">
                     @csrf
                     <button type="submit" style="background:none; border:none; color:#ecf0f1; cursor:pointer; font-size:1rem; margin-left:24px;">Выйти</button>
