@@ -1,10 +1,20 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\MainController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+| ЛР5: новости (CRUD) — просмотр публичный, изменения под auth (ЛР6).
+| ЛР7/ДЗ4: роли (модератор/читатель), шлюзы: комментарии создаёт
+|         авторизованный пользователь, редактирует/удаляет автор
+|         комментария, интерфейс — только для автора и модератора.
+*/
 
 Route::get('/', [MainController::class, 'index'])->name('home');
 
@@ -20,27 +30,41 @@ Route::get('/contacts', function () {
         'Группа' => 'ИП-21',
         'ФИО' => 'Иванов Иван Иванович',
     ];
+
     return view('contacts', compact('contacts'));
 })->name('contacts');
 
 Route::get('/gallery/{id}', [MainController::class, 'gallery'])->name('gallery');
 
+/* ---------- Аутентификация (ЛР6) ---------- */
 Route::get('/signin', [AuthController::class, 'create'])->name('signin');
 Route::post('/signin', [AuthController::class, 'registration'])->name('signin.register');
+
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+/* ---------- Новости (ЛР5): просмотр публичный ---------- */
 Route::get('/news', [ArticleController::class, 'index'])->name('news');
-
-Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/news/create', [ArticleController::class, 'create'])->name('news.create');
-    Route::post('/news', [ArticleController::class, 'store'])->name('news.store');
-    Route::get('/news/{article}/edit', [ArticleController::class, 'edit'])->name('news.edit');
-    Route::put('/news/{article}', [ArticleController::class, 'update'])->name('news.update');
-    Route::delete('/news/{article}', [ArticleController::class, 'destroy'])->name('news.destroy');
-});
-
 Route::get('/news/{article}', [ArticleController::class, 'show'])->name('news.show');
 
-Route::resource('comments', CommentController::class);
+/* ---------- Изменение новостей — только модератор (ЛР7) ---------- */
+Route::middleware(['auth:sanctum', 'can:manage-articles'])->prefix('news')->group(function () {
+    Route::get('/create', [ArticleController::class, 'create'])->name('news.create');
+    Route::post('/', [ArticleController::class, 'store'])->name('news.store');
+    Route::get('/{article}/edit', [ArticleController::class, 'edit'])->name('news.edit');
+    Route::put('/{article}', [ArticleController::class, 'update'])->name('news.update');
+    Route::delete('/{article}', [ArticleController::class, 'destroy'])->name('news.destroy');
+});
+
+/* ---------- Комментарии (ДЗ4): создаёт авторизованный, правят автор/модератор ---------- */
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/comments', [CommentController::class, 'index'])->name('comments.index');
+    Route::post('/comments', [CommentController::class, 'store'])->name('comments.store');
+
+    Route::get('/comments/{comment}', [CommentController::class, 'show'])->name('comments.show');
+    Route::get('/comments/{comment}/edit', [CommentController::class, 'edit'])->name('comments.edit');
+    Route::put('/comments/{comment}', [CommentController::class, 'update'])->name('comments.update');
+    Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
+});
