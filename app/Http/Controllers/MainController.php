@@ -8,14 +8,14 @@ class MainController extends Controller
 {
     public function index()
     {
-        $data = json_decode(file_get_contents(storage_path('app/data.json')), true);
+        $data = json_decode(file_get_contents(public_path('data.json')), true);
         $items = $data['items'];
         return view('welcome', compact('items'));
     }
 
     public function gallery($id)
     {
-        $data = json_decode(file_get_contents(storage_path('app/data.json')), true);
+        $data = json_decode(file_get_contents(public_path('data.json')), true);
         $items = $data['items'];
         $item = null;
         foreach ($items as $i) {

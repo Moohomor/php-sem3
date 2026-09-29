@@ -30,6 +30,12 @@ class AuthServiceProvider extends ServiceProvider
             return $user->isModerator() ? true : null;
         });
 
+        /* Управление новостями — только модератор (используется в middleware can:manage-articles) */
+        Gate::define('manage-articles', fn (User $user) => $user->isModerator());
+
+        /* Модерация комментариев (ЛР9) — только модератор */
+        Gate::define('moderate-comments', fn (User $user) => $user->isModerator());
+
         Gate::define('update-comment', function (User $user, Comment $comment) {
             return $comment->user_id === $user->id || $user->isModerator();
         });

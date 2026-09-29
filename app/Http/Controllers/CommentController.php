@@ -10,7 +10,7 @@ class CommentController extends Controller
 {
     public function index()
     {
-        $comments = Comment::with('article', 'user')->latest()->paginate(10);
+        $comments = Comment::with('article', 'user')->moderated()->latest()->paginate(10);
         return view('comments.index', compact('comments'));
     }
 
@@ -23,11 +23,44 @@ class CommentController extends Controller
 
         $validated['user_id'] = $request->user()->id;
         $validated['author'] = $request->user()->name;
+        $validated['is_moderated'] = false;
 
         Comment::create($validated);
 
         return redirect()->route('news.show', $validated['article_id'])
-            ->with('success', 'Комментарий добавлен.');
+            ->with('success', 'Комментарий добавлен и ожидает модерации.');
+    }
+
+    /** ЛР9: список комментариев, ожидающих модерации (только модератор). */
+    public function moderation()
+    {
+        Gate::authorize('moderate-comments');
+
+        $comments = Comment::with('article', 'user')->unmoderated()->latest()->paginate(20);
+
+        return view('comments.moderation', compact('comments'));
+    }
+
+    /** ЛР9: принять комментарий. */
+    public function approve(Comment $comment)
+    {
+        Gate::authorize('moderate-comments');
+
+        $comment->update(['is_moderated' => true]);
+
+        return redirect()->route('comments.moderation')
+            ->with('success', 'Комментарий принят и опубликован.');
+    }
+
+    /** ЛР9: отклонить (удалить) комментарий. */
+    public function reject(Comment $comment)
+    {
+        Gate::authorize('moderate-comments');
+
+        $comment->delete();
+
+        return redirect()->route('comments.moderation')
+            ->with('success', 'Комментарий отклонён и удалён.');
     }
 
     public function show(Comment $comment)

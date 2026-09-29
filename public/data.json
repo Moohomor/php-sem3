@@ -1,0 +1,25 @@
+{
+    "items": [
+        {
+            "id": 1,
+            "title": "Открытие нового сезона выставок",
+            "description": "В нашем выставочном зале открывается новый сезон: работы молодых художников, бесплатный вход по вторникам.",
+            "preview_image": "/images/preview1.png",
+            "full_image": "/images/full1.png"
+        },
+        {
+            "id": 2,
+            "title": "Курс по веб-разработке на PHP",
+            "description": "Стартует практический курс по современному PHP и фреймворку Laravel. Группы небольшого размера, много практики.",
+            "preview_image": "/images/preview2.png",
+            "full_image": "/images/full2.png"
+        },
+        {
+            "id": 3,
+            "title": "Городской фестиваль фотографии",
+            "description": "Фестиваль уличной фотографии: лекции, мастер-классы и выставка работ участников в центральном парке.",
+            "preview_image": "/images/preview3.png",
+            "full_image": "/images/full3.png"
+        }
+    ]
+}

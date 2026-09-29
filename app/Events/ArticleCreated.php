@@ -40,7 +40,6 @@ class ArticleCreated implements ShouldBroadcast
         return [
             'id'    => $this->article->id,
             'title' => $this->article->title,
-            'slug'  => $this->article->slug,
         ];
     }
 }

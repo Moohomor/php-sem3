@@ -40,7 +40,11 @@ class VeryLongJob implements ShouldQueue
         $moderatorRole = Role::where('slug', 'moderator')->first();
         $moderators = $moderatorRole ? $moderatorRole->users()->get() : collect();
 
-        Log::info('VeryLongJob: письмо о статье #{id} уходит модераторам', ['id' => $article->id]);
-        Mail::to($moderators)->send(new NewArticleMail($article));
+        if ($moderators->isNotEmpty()) {
+            Log::info('VeryLongJob: письмо о статье #' . $article->id . ' уходит модераторам', ['id' => $article->id]);
+            Mail::to($moderators)->send(new NewArticleMail($article));
+        } else {
+            Log::warning('VeryLongJob: модераторы не найдены, письмо не отправлено', ['article_id' => $article->id]);
+        }
     }
 }

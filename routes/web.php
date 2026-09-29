@@ -47,7 +47,6 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 /* ---------- Новости (ЛР5): просмотр публичный ---------- */
 Route::get('/news', [ArticleController::class, 'index'])->name('news');
-Route::get('/news/{article}', [ArticleController::class, 'show'])->name('news.show');
 
 /* ---------- Изменение новостей — только модератор (ЛР7) ---------- */
 Route::middleware(['auth:sanctum', 'can:manage-articles'])->prefix('news')->group(function () {
@@ -58,10 +57,19 @@ Route::middleware(['auth:sanctum', 'can:manage-articles'])->prefix('news')->grou
     Route::delete('/{article}', [ArticleController::class, 'destroy'])->name('news.destroy');
 });
 
+/* Публичный просмотр отдельной статьи — объявлен ПОСЛЕ группы с /news/create,
+   чтобы маршрут /news/{article} не перехватывал /news/create (был баг 404). */
+Route::get('/news/{article}', [ArticleController::class, 'show'])->name('news.show');
+
 /* ---------- Комментарии (ДЗ4): создаёт авторизованный, правят автор/модератор ---------- */
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/comments', [CommentController::class, 'index'])->name('comments.index');
     Route::post('/comments', [CommentController::class, 'store'])->name('comments.store');
+
+    /* Модерация комментариев (ЛР9) — объявлена до /comments/{comment} */
+    Route::get('/comments/moderation', [CommentController::class, 'moderation'])->name('comments.moderation');
+    Route::post('/comments/{comment}/approve', [CommentController::class, 'approve'])->name('comments.approve');
+    Route::post('/comments/{comment}/reject', [CommentController::class, 'reject'])->name('comments.reject');
 
     Route::get('/comments/{comment}', [CommentController::class, 'show'])->name('comments.show');
     Route::get('/comments/{comment}/edit', [CommentController::class, 'edit'])->name('comments.edit');

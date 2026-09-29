@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +21,9 @@ class AuthController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6'],
         ]);
+
+        /* Новый пользователь получает роль «читатель» (ЛР7). */
+        $validated['role_id'] = Role::where('slug', 'reader')->value('id');
 
         User::create($validated);
 

@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield("title", "Мой сайт")</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
@@ -28,6 +29,9 @@
                 @can('create', App\Models\Article::class)
                     <a href="{{ route("news.create") }}">Создать новость</a>
                 @endcan
+                @can('moderate-comments')
+                    <a href="{{ route("comments.moderation") }}">Модерация</a>
+                @endcan
                 <form method="POST" action="{{ route('logout') }}" style="display:inline;">
                     @csrf
                     <button type="submit" style="background:none; border:none; color:#ecf0f1; cursor:pointer; font-size:1rem; margin-left:24px;">Выйти</button>
@@ -44,5 +48,8 @@
     <footer>
         ФИО: Каргин Марк Александрович, группа: 251-321
     </footer>
+
+    {{-- ЛР11: точка монтирования Vue-компонента с онлайн-уведомлениями --}}
+    <div id="app"></div>
 </body>
 </html>

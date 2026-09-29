@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\NewArticleMail;
+use App\Events\ArticleCreated;
 use App\Jobs\VeryLongJob;
 use App\Models\Article;
-use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 
 class ArticleController extends Controller
 {
@@ -36,8 +34,11 @@ class ArticleController extends Controller
 
         $article = Article::create($validated);
 
-        $moderators = User::whereHas('role', fn ($q) => $q->where('slug', 'moderator'))->get();
+        /* ЛР10: отправку почты модераторам выносим в очередь. */
         VeryLongJob::dispatch($article->id);
+
+        /* ЛР11: публикуем событие для онлайн-уведомлений (Pusher + Echo). */
+        event(new ArticleCreated($article));
 
         return redirect()->route('news.show', $article)
             ->with('success', 'Новость успешно добавлена.');
@@ -45,7 +46,10 @@ class ArticleController extends Controller
 
     public function show(Article $article)
     {
-        return view('news.show', compact('article'));
+        /* На странице статьи показываем только промодерированные комментарии (ЛР9). */
+        $comments = $article->comments()->moderated()->latest()->get();
+
+        return view('news.show', compact('article', 'comments'));
     }
 
     public function edit(Article $article)

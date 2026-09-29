@@ -36,9 +36,9 @@
 
     <hr style="margin:28px 0; border:none; border-top:1px solid #ddd;">
 
-    <h3>Комментарии ({{ $article->comments->count() }})</h3>
+    <h3>Комментарии ({{ $comments->count() }})</h3>
 
-    @forelse($article->comments as $comment)
+    @forelse($comments as $comment)
         <div style="margin-top:12px; padding:12px 16px; background:#fff; border:1px solid #ddd; border-radius:8px;">
             <strong>{{ $comment->user?->name ?? $comment->author }}</strong>
             <small style="color:#777;"> · {{ $comment->created_at->format('d.m.Y H:i') }}</small>
@@ -66,10 +66,6 @@
     <form method="POST" action="{{ route('comments.store') }}" style="margin-top:12px; max-width:520px;">
         @csrf
         <input type="hidden" name="article_id" value="{{ $article->id }}">
-
-        <label for="author" style="display:block; margin-bottom:4px; font-weight:bold;">Имя</label>
-        <input id="author" type="text" name="author" value="{{ old('author') }}" required
-               style="width:100%; margin-bottom:14px; padding:8px 10px; border:1px solid #ccc; border-radius:6px;">
 
         <label for="content" style="display:block; margin-bottom:4px; font-weight:bold;">Комментарий</label>
         <textarea id="content" name="content" rows="4" required
