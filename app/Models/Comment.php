@@ -25,6 +25,18 @@ class Comment extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * ЛР9: приводим 0/1 из SQLite к настоящему boolean, иначе
+     * assertFalse($comment->is_moderated) и @if в шаблонах ведут себя
+     * по-разному в зависимости от типа значения.
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_moderated' => 'boolean',
+        ];
+    }
+
     public function scopeModerated(Builder $query): Builder
     {
         return $query->where('is_moderated', true);

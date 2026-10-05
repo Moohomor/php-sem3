@@ -7,19 +7,43 @@
         <strong>
             <a :href="`/news/${article.id}`" style="color:#2c3e50;">{{ article.title }}</a>
         </strong>
+        <button type="button" @click="article = null"
+                style="display:block; margin-top:8px; background:none; border:none;
+                       color:#7f8c8d; cursor:pointer; font-size:.8rem;">скрыть</button>
     </div>
 </template>
 
 <script>
 export default {
     data() {
-        return { article: null };
+        return {
+            article: null,
+            // Через сколько миллисекунд уведомление скрывается само.
+            hideAfter: 15000,
+        };
     },
     created() {
+        // Echo инициализируется только если задан VITE_PUSHER_APP_KEY (см. bootstrap.js).
+        if (!window.Echo) {
+            return;
+        }
+
         window.Echo.channel('news').listen('ArticleCreated', (payload) => {
             console.log('ArticleCreated', payload);
-            this.article = payload;
+            this.article = payload.article;
+            this.scheduleHide();
         });
+    },
+    methods: {
+        scheduleHide() {
+            clearTimeout(this.timer);
+            this.timer = setTimeout(() => {
+                this.article = null;
+            }, this.hideAfter);
+        },
+    },
+    beforeUnmount() {
+        clearTimeout(this.timer);
     },
 };
 </script>

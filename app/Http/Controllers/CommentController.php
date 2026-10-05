@@ -2,20 +2,42 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Article;
 use App\Models\Comment;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
 
 class CommentController extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $comments = Comment::with('article', 'user')->moderated()->latest()->paginate(10);
+
         return view('comments.index', compact('comments'));
     }
 
-    public function store(Request $request)
+    /**
+     * ДЗ3: форма создания комментария (CRUD-метод create).
+     */
+    public function create(Request $request): View|RedirectResponse
     {
+        Gate::authorize('create', Comment::class);
+
+        $articles = Article::orderBy('title')->get(['id', 'title']);
+
+        $comment = new Comment([
+            'article_id' => $request->integer('article_id') ?: null,
+        ]);
+
+        return view('comments.create', compact('comment', 'articles'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        Gate::authorize('create', Comment::class);
+
         $validated = $request->validate([
             'article_id' => ['required', 'exists:articles,id'],
             'content' => ['required', 'string', 'max:2000'],
@@ -23,6 +45,8 @@ class CommentController extends Controller
 
         $validated['user_id'] = $request->user()->id;
         $validated['author'] = $request->user()->name;
+
+        /* ЛР9: комментарий появляется на странице только после модерации. */
         $validated['is_moderated'] = false;
 
         Comment::create($validated);
@@ -32,7 +56,7 @@ class CommentController extends Controller
     }
 
     /** ЛР9: список комментариев, ожидающих модерации (только модератор). */
-    public function moderation()
+    public function moderation(): View
     {
         Gate::authorize('moderate-comments');
 
@@ -42,7 +66,7 @@ class CommentController extends Controller
     }
 
     /** ЛР9: принять комментарий. */
-    public function approve(Comment $comment)
+    public function approve(Comment $comment): RedirectResponse
     {
         Gate::authorize('moderate-comments');
 
@@ -53,7 +77,7 @@ class CommentController extends Controller
     }
 
     /** ЛР9: отклонить (удалить) комментарий. */
-    public function reject(Comment $comment)
+    public function reject(Comment $comment): RedirectResponse
     {
         Gate::authorize('moderate-comments');
 
@@ -63,21 +87,28 @@ class CommentController extends Controller
             ->with('success', 'Комментарий отклонён и удалён.');
     }
 
-    public function show(Comment $comment)
+    /**
+     * ДЗ3: отдельная страница комментария.
+     */
+    public function show(Comment $comment): View
     {
-        return redirect()->route('news.show', $comment->article_id);
+        Gate::authorize('view', $comment);
+
+        $comment->loadMissing('article', 'user');
+
+        return view('comments.show', compact('comment'));
     }
 
-    public function edit(Comment $comment)
+    public function edit(Comment $comment): View
     {
-        Gate::authorize('update-comment', $comment);
+        Gate::authorize('update', $comment);
 
         return view('comments.edit', compact('comment'));
     }
 
-    public function update(Request $request, Comment $comment)
+    public function update(Request $request, Comment $comment): RedirectResponse
     {
-        Gate::authorize('update-comment', $comment);
+        Gate::authorize('update', $comment);
 
         $validated = $request->validate([
             'content' => ['required', 'string', 'max:2000'],
@@ -89,13 +120,15 @@ class CommentController extends Controller
             ->with('success', 'Комментарий обновлён.');
     }
 
-    public function destroy(Comment $comment)
+    public function destroy(Comment $comment): RedirectResponse
     {
-        Gate::authorize('delete-comment', $comment);
+        Gate::authorize('delete', $comment);
+
+        $articleId = $comment->article_id;
 
         $comment->delete();
 
-        return redirect()->route('news.show', $comment->article_id)
+        return redirect()->route('news.show', $articleId)
             ->with('success', 'Комментарий удалён.');
     }
 }

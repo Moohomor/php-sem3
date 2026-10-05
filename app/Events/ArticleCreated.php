@@ -27,9 +27,22 @@ class ArticleCreated implements ShouldBroadcast
     /**
      * Публичный канал (не PrivateChannel) — см. broadcast:channel в routes/.
      */
+    /**
+     * Публичный канал (не PrivateChannel) — см. broadcast:channel в routes/.
+     */
     public function broadcastOn(): Channel
     {
         return new Channel('news');
+    }
+
+    /**
+     * Без этого метода Laravel вещает под именем класса — «App\Events\ArticleCreated».
+     * laravel-echo по умолчанию добавляет свой namespace и ищет «App.Events.ArticleCreated»,
+     * поэтому подписка в App.vue не срабатывала бы. Явно задаём имя события.
+     */
+    public function broadcastAs(): string
+    {
+        return 'ArticleCreated';
     }
 
     /**
@@ -38,8 +51,10 @@ class ArticleCreated implements ShouldBroadcast
     public function broadcastWith(): array
     {
         return [
-            'id'    => $this->article->id,
-            'title' => $this->article->title,
+            'article' => [
+                'id' => $this->article->id,
+                'title' => $this->article->title,
+            ],
         ];
     }
 }

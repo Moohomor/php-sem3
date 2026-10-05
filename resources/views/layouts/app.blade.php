@@ -26,6 +26,9 @@
             <a href="{{ route("news") }}">Новости</a>
             @auth
                 <span style="color:#ecf0f1;">{{ Auth::user()->name }}</span>
+                @can('create', App\Models\Comment::class)
+                    <a href="{{ route("comments.create") }}">Добавить комментарий</a>
+                @endcan
                 @can('create', App\Models\Article::class)
                     <a href="{{ route("news.create") }}">Создать новость</a>
                 @endcan
@@ -45,6 +48,15 @@
     <main>
         @yield("content")
     </main>
+    @isset($success)
+        @if ($success)
+            <div style="max-width:900px; width:100%; margin:16px auto 0; padding:10px 14px;
+                        background:#e8f5e9; border:1px solid #a5d6a7; border-radius:6px; color:#2e7d32;">
+                {{ $success }}
+            </div>
+        @endif
+    @endisset
+
     <footer>
         ФИО: Каргин Марк Александрович, группа: 251-321
     </footer>

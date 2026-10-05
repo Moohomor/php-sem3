@@ -20,10 +20,21 @@ class NewArticleMail extends Mailable
         $this->article = $article;
     }
 
+    /**
+     * ЛР8: метод build() — если он есть в классе, Laravel вызывает его
+     * через контейнер перед сборкой письма. Используем его, чтобы задать
+     * тему и шаблон (актуально для «классического» API Mailable).
+     */
+    public function build(): static
+    {
+        return $this->subject('Новая статья: '.$this->article->title)
+            ->view('emails.article-notice', ['article' => $this->article]);
+    }
+
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Новая статья: ' . $this->article->title,
+            subject: 'Новая статья: '.$this->article->title,
         );
     }
 

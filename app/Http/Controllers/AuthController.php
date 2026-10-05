@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -22,13 +25,28 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:6'],
         ]);
 
-        /* Новый пользователь получает роль «читатель» (ЛР7). */
-        $validated['role_id'] = Role::where('slug', 'reader')->value('id');
+        $user = User::create($validated);
 
-        User::create($validated);
+        /* ЛР7: новый пользователь получает роль «читатель». */
+        $user->roles()->sync([Role::where('slug', 'reader')->value('id')]);
 
-        return redirect()->route('login')
-            ->with('success', 'Регистрация прошла успешно. Войдите в систему.');
+        /* ЛР3: собираем данные формы в json-ответ. */
+        $payload = [
+            'success' => true,
+            'message' => 'Регистрация прошла успешно. Войдите в систему.',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'roles' => $user->roles()->pluck('slug')->all(),
+            ],
+        ];
+
+        if ($request->expectsJson()) {
+            return response()->json($payload, Response::HTTP_CREATED);
+        }
+
+        return redirect()->route('login')->with('success', $payload['message']);
     }
 
     public function showLogin()
@@ -43,15 +61,32 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (!Auth::attempt($credentials)) {
-            return back()->withErrors([
+        if (! Auth::attempt($credentials)) {
+            throw ValidationException::withMessages([
                 'email' => 'Неверный email или пароль.',
-            ])->withInput($request->only('email'));
+            ]);
         }
 
         $request->session()->regenerate();
 
-        $request->user()->createToken('web-token');
+        /* ЛР6: присваиваем пользователю токен аутентификации Sanctum. */
+        $token = $request->user()->createToken('web-token');
+
+        /* Запоминаем именно этот токен, чтобы на выходе удалить его, а не все. */
+        $request->session()->put('auth_token_id', $token->accessToken->getKey());
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Вы вошли в систему.',
+                'user' => [
+                    'id' => $request->user()->id,
+                    'name' => $request->user()->name,
+                    'email' => $request->user()->email,
+                ],
+                'token' => $token->plainTextToken,
+            ]);
+        }
 
         return redirect()->route('home')
             ->with('success', 'Вы вошли в систему.');
@@ -59,7 +94,22 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $request->user()?->tokens()->delete();
+        $user = $request->user();
+
+        if ($user !== null) {
+            /* Удаляем токен текущей сессии, а не все токены пользователя. */
+            $tokenId = $request->session()->pull('auth_token_id');
+
+            if ($tokenId) {
+                $user->tokens()->whereKey($tokenId)->delete();
+            } else {
+                $current = $user->currentAccessToken();
+
+                if ($current instanceof PersonalAccessToken) {
+                    $current->delete();
+                }
+            }
+        }
 
         Auth::logout();
 

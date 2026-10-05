@@ -25,8 +25,9 @@ class NewArticleMailTest extends TestCase
         Mail::fake();
 
         $moderator = User::factory()->create([
-            'role_id' => Role::where('slug', 'moderator')->value('id'),
+            'email' => 'mod@example.com',
         ]);
+        $moderator->roles()->sync([Role::where('slug', 'moderator')->value('id')]);
 
         $this->actingAs($moderator)
             ->post(route('news.store'), [

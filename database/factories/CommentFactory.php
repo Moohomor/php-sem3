@@ -21,9 +21,44 @@ class CommentFactory extends Factory
     {
         return [
             'article_id' => Article::factory(),
-            'user_id' => User::factory(),
-            'author' => fake()->name(),
+            /*
+             * Автора берём из фабрики пользователей с ролью «читатель», иначе
+             * в базе появляются пользователи без роли (а значит, без прав)
+             * и Comment.author расходится с Comment.user->name.
+             */
+            'user_id' => User::factory()->reader(),
             'content' => fake()->paragraph(),
+            'is_moderated' => false,
         ];
+    }
+
+    /**
+     * Проставляет автора из связанного пользователя после создания комментария.
+     */
+    public function configure(): static
+    {
+        return $this->afterMaking(function (Comment $comment) {
+            $comment->author = $comment->user?->name ?? $comment->author;
+        });
+    }
+
+    /**
+     * Комментарий, прошедший модерацию (ЛР9) — сразу виден на странице статьи.
+     */
+    public function moderated(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_moderated' => true,
+        ]);
+    }
+
+    /**
+     * Комментарий, ожидающий модерации.
+     */
+    public function unmoderated(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_moderated' => false,
+        ]);
     }
 }

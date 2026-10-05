@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\ErrorPage;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,15 +22,43 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
+        /*
+         * Собственные страницы ошибок.
+         *
+         * Laravel и без этого находит views/errors/{code}.blade.php, но тексты
+         * там англоязычные и без навигации. Этот обработчик подставляет
+         * русские страницы из resources/views/errors/ и кладёт в них текст
+         * исключения (для 403 это «Это действие запрещено» от шлюзов).
+         *
+         * Намеренно НЕ перехватываем обычные Throwable: при APP_DEBUG=true
+         * Laravel обязан показать страницу отладки со стектрейсом. Настоящая
+         * ошибка 500 приходит сюда как HttpException только после обёртки
+         * в prepareResponse(), но наш renderable-колбэк вызывается раньше —
+         * до неё, поэтому реальные 500 в debug-режиме не пострадают.
+         */
         $exceptions->renderable(function (HttpException $e, Request $request) {
-            if ($e->getStatusCode() === 403) {
-                if ($request->expectsJson()) {
-                    return response()->json(['message' => $e->getMessage() ?: 'Доступ запрещён.'], 403);
-                }
-
-                return response()->view('errors.403', [
-                    'message' => $e->getMessage() ?: 'Доступ запрещён.',
-                ], 403);
+            if ($request->expectsJson()) {
+                /* JSON-клиентам отдаём сообщение, а не HTML-страницу. */
+                return null;
             }
+
+            $status = $e->getStatusCode();
+
+            /*
+             * Шлюзы (Gate/Policy) бросают AuthorizationException с английским
+             * текстом по умолчанию — показываем на странице свой.
+             */
+            $message = $e->getMessage();
+
+            if ($message === 'This action is unauthorized.' || $message === 'Forbidden') {
+                $message = null;
+            }
+
+            return response()->view(
+                ErrorPage::viewFor($status),
+                ['message' => $message ?: null],
+                $status,
+                $e->getHeaders(),
+            );
         });
     })->create();

@@ -13,3 +13,11 @@ use Illuminate\Support\Facades\Broadcast;
 Broadcast::channel('news', function ($user) {
     return true;
 });
+
+/*
+ * Канал авторизации пользователя для Pusher: понадобится, если в ЛР11
+ * канал сделать приватным (PrivateChannel вместо Channel).
+ */
+Broadcast::channel('App.Models.User.{id}', function ($user, int $id) {
+    return (int) $user->id === $id;
+});

@@ -20,7 +20,7 @@
                 <img src="{{ $article->image }}" alt="{{ $article->title }}" style="max-width:100%; max-height:200px; border-radius:6px; margin-bottom:8px;">
             @endif
             <p style="line-height:1.6;">{{ \Illuminate\Support\Str::limit($article->content, 300) }}</p>
-            <small style="color:#777;">{{ $article->created_at->format('d.m.Y H:i') }} · <a href="{{ route('news.show', $article) }}">Читать далее</a></small>
+            <small style="color:#777;">{{ $article->created_at->format('d.m.Y H:i') }} · комментариев: {{ $article->comments_count }} · <a href="{{ route('news.show', $article) }}">Читать далее</a></small>
         </article>
     @empty
         <p style="margin-top:20px;">Новостей пока нет.</p>

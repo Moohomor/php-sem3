@@ -1,9 +1,16 @@
-@extends('layouts.app')
+@extends('layouts.error')
 
+@section('code', '403')
 @section('title', 'Доступ запрещён')
 
-@section('content')
-    <h2>403 · Доступ запрещён</h2>
-    <p style="margin-top:12px; line-height:1.6;">{{ $message ?? 'У вас нет прав для выполнения этого действия.' }}</p>
-    <p style="margin-top:16px;"><a href="{{ route('news') }}">&larr; Вернуться к новостям</a></p>
+@section('description', $message ?? 'У вас нет прав для этого действия.')
+
+@section('hint')
+    Права зависят от роли (ЛР7). Создать новость и модерировать комментарии может только модератор.
+    Сменить роль: <code>make moderator</code>
+@endsection
+
+@section('actions')
+    <a href="{{ url('/news') }}">К новостям</a>
+    <a href="{{ url('/') }}">На главную</a>
 @endsection

@@ -44,11 +44,11 @@
             <small style="color:#777;"> · {{ $comment->created_at->format('d.m.Y H:i') }}</small>
             <p style="margin-top:6px; line-height:1.5;">{{ $comment->content }}</p>
             <div style="margin-top:8px;">
-                @can('update-comment', $comment)
+                @can('update', $comment)
                 <a href="{{ route('comments.edit', $comment) }}" style="margin-right:10px; font-size:.9rem;">Редактировать</a>
                 @endcan
 
-                @can('delete-comment', $comment)
+                @can('delete', $comment)
                 <form method="POST" action="{{ route('comments.destroy', $comment) }}" style="display:inline;"
                       onsubmit="return confirm('Удалить комментарий?');">
                     @csrf
@@ -63,18 +63,30 @@
     @endforelse
 
     <h3 style="margin-top:28px;">Оставить комментарий</h3>
-    <form method="POST" action="{{ route('comments.store') }}" style="margin-top:12px; max-width:520px;">
-        @csrf
-        <input type="hidden" name="article_id" value="{{ $article->id }}">
 
-        <label for="content" style="display:block; margin-bottom:4px; font-weight:bold;">Комментарий</label>
-        <textarea id="content" name="content" rows="4" required
-                  style="width:100%; margin-bottom:16px; padding:8px 10px; border:1px solid #ccc; border-radius:6px;">{{ old('content') }}</textarea>
+    @auth
+        <form method="POST" action="{{ route('comments.store') }}" style="margin-top:12px; max-width:520px;">
+            @csrf
+            <input type="hidden" name="article_id" value="{{ $article->id }}">
 
-        @error('content')
-            <div style="color:#c0392b; margin-bottom:10px;">{{ $message }}</div>
-        @enderror
+            <label for="content" style="display:block; margin-bottom:4px; font-weight:bold;">Комментарий</label>
+            <textarea id="content" name="content" rows="4" required
+                      style="width:100%; margin-bottom:16px; padding:8px 10px; border:1px solid #ccc; border-radius:6px;">{{ old('content') }}</textarea>
 
-        <button type="submit" style="padding:10px 18px; background:#2c3e50; color:#fff; border:none; border-radius:6px; cursor:pointer;">Отправить</button>
-    </form>
+            @error('content')
+                <div style="color:#c0392b; margin-bottom:10px;">{{ $message }}</div>
+            @enderror
+
+            <button type="submit" style="padding:10px 18px; background:#2c3e50; color:#fff; border:none; border-radius:6px; cursor:pointer;">Отправить</button>
+        </form>
+        <p style="margin-top:8px; font-size:.85rem; color:#777;">
+            Комментарий появится на странице после проверки модератором.
+        </p>
+    @else
+        <p style="margin-top:12px; color:#777;">
+            Чтобы оставить комментарий,
+            <a href="{{ route('login') }}">войдите</a>
+            или <a href="{{ route('signin') }}">зарегистрируйтесь</a>.
+        </p>
+    @endauth
 @endsection

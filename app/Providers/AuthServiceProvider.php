@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\Comment;
 use App\Models\User;
 use App\Policies\ArticlePolicy;
+use App\Policies\CommentPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -25,7 +26,12 @@ class AuthServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Article::class, ArticlePolicy::class);
+        Gate::policy(Comment::class, CommentPolicy::class);
 
+        /*
+         * ЛР7: хук шлюза, который проверяется ПЕРЕД всеми остальными проверками.
+         * Модератору доступны любые действия без исключения.
+         */
         Gate::before(function (User $user, string $ability) {
             return $user->isModerator() ? true : null;
         });
@@ -35,13 +41,5 @@ class AuthServiceProvider extends ServiceProvider
 
         /* Модерация комментариев (ЛР9) — только модератор */
         Gate::define('moderate-comments', fn (User $user) => $user->isModerator());
-
-        Gate::define('update-comment', function (User $user, Comment $comment) {
-            return $comment->user_id === $user->id || $user->isModerator();
-        });
-
-        Gate::define('delete-comment', function (User $user, Comment $comment) {
-            return $comment->user_id === $user->id || $user->isModerator();
-        });
     }
 }

@@ -6,12 +6,17 @@ use App\Events\ArticleCreated;
 use App\Jobs\VeryLongJob;
 use App\Models\Article;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class ArticleController extends Controller
 {
     public function index()
     {
-        $articles = Article::paginate(5);
+        /* withCount — счётчик комментариев без лишнего запроса на страницу. */
+        $articles = Article::withCount(['comments as comments_count' => fn ($q) => $q->moderated()])
+            ->latest()
+            ->paginate(5);
+
         return view('news.index', compact('articles'));
     }
 
@@ -37,8 +42,17 @@ class ArticleController extends Controller
         /* ЛР10: отправку почты модераторам выносим в очередь. */
         VeryLongJob::dispatch($article->id);
 
-        /* ЛР11: публикуем событие для онлайн-уведомлений (Pusher + Echo). */
-        event(new ArticleCreated($article));
+        /*
+         * ЛР11: публикуем событие для онлайн-уведомлений (Pusher + Echo).
+         * Если ключи Pusher не заданы (в .env осталась заглушка), событие
+         * отправлять бессмысленно — оно упадёт в failed_jobs. Проверяем
+         * это здесь, а не даём воркеру сыпать ошибками во время демонстрации.
+         */
+        if ($this->broadcastingConfigured()) {
+            event(new ArticleCreated($article));
+        } else {
+            Log::warning('Событие ArticleCreated не отправлено: не заданы ключи PUSHER_APP_ID/KEY/SECRET. Проверьте .env и выполните make config-clear.');
+        }
 
         return redirect()->route('news.show', $article)
             ->with('success', 'Новость успешно добавлена.');
@@ -83,5 +97,28 @@ class ArticleController extends Controller
 
         return redirect()->route('news')
             ->with('success', 'Новость удалена.');
+    }
+
+    /**
+     * ЛР11: настроено ли вещание через Pusher. Проверяем не только драйвер,
+     * но и сами ключи — с заглушками из .env.example отправка всё равно упадёт.
+     */
+    private function broadcastingConfigured(): bool
+    {
+        if (config('broadcasting.default') !== 'pusher') {
+            return false;
+        }
+
+        $connection = config('broadcasting.connections.pusher');
+
+        foreach (['app_id', 'key', 'secret'] as $field) {
+            $value = strtolower(trim((string) ($connection[$field] ?? '')));
+
+            if ($value === '' || str_contains($value, 'your-')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
