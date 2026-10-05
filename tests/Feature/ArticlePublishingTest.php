@@ -54,9 +54,11 @@ class ArticlePublishingTest extends TestCase
     {
         Mail::fake();
 
-        $moderator1 = User::factory()->moderator()->create(['email' => 'mod1@example.com']);
-        $moderator2 = User::factory()->moderator()->create(['email' => 'mod2@example.com']);
-        $reader = User::factory()->reader()->create(['email' => 'reader@example.com']);
+        /* Настоящие домены: example.com зарезервирован (RFC 2606) и
+           отсеивается как недоставляемый — на нём проверять доставку бессмысленно. */
+        $moderator1 = User::factory()->moderator()->create(['email' => 'mod1@mail.ru']);
+        $moderator2 = User::factory()->moderator()->create(['email' => 'mod2@mail.ru']);
+        $reader = User::factory()->reader()->create(['email' => 'reader@mail.ru']);
 
         $article = Article::factory()->create(['title' => 'Для модераторов']);
 
@@ -65,6 +67,53 @@ class ArticlePublishingTest extends TestCase
         Mail::assertSent(NewArticleMail::class, fn (NewArticleMail $mail) => $mail->hasTo($moderator1->email));
         Mail::assertSent(NewArticleMail::class, fn (NewArticleMail $mail) => $mail->hasTo($moderator2->email));
         Mail::assertNotSent(NewArticleMail::class, fn (NewArticleMail $mail) => $mail->hasTo($reader->email));
+    }
+
+    public function test_undeliverable_demo_address_is_skipped_and_does_not_block_others(): void
+    {
+        Mail::fake();
+
+        /* Сидер оставляет демонстрационные адреса вида moderator@example.com.
+           Почтовый сервер отвечает на них 550 и отклоняет письмо целиком,
+           поэтому такие получатели не должны мешать доставке остальным. */
+        $demo = User::factory()->moderator()->create(['email' => 'moderator@example.com']);
+        $real = User::factory()->moderator()->create(['email' => 'real.address@mail.ru']);
+
+        $article = Article::factory()->create();
+
+        (new VeryLongJob($article->id))->handle();
+
+        Mail::assertNotSent(NewArticleMail::class, fn (NewArticleMail $mail) => $mail->hasTo($demo->email));
+        Mail::assertSent(NewArticleMail::class, fn (NewArticleMail $mail) => $mail->hasTo($real->email));
+    }
+
+    public function test_job_finishes_quietly_when_all_addresses_undeliverable(): void
+    {
+        Mail::fake();
+
+        User::factory()->moderator()->create(['email' => 'moderator@example.com']);
+
+        $article = Article::factory()->create();
+
+        (new VeryLongJob($article->id))->handle();
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_mail_is_sent_once_per_recipient(): void
+    {
+        Mail::fake();
+
+        User::factory()->moderator()->create(['email' => 'first@mail.ru']);
+        User::factory()->moderator()->create(['email' => 'second@mail.ru']);
+
+        $article = Article::factory()->create();
+
+        (new VeryLongJob($article->id))->handle();
+
+        /* Каждому модератору отдельное письмо: SMTP отклоняет всё сразу,
+           если в одном письме есть недоставляемый получатель. */
+        Mail::assertSent(NewArticleMail::class, 2);
     }
 
     public function test_job_does_nothing_when_article_is_missing(): void

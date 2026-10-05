@@ -24,8 +24,10 @@ class NewArticleMailTest extends TestCase
     {
         Mail::fake();
 
+        /* Настоящий домен: example.com зарезервирован (RFC 2606) и VeryLongJob
+           отсекает такие адреса как недоставляемые. */
         $moderator = User::factory()->create([
-            'email' => 'mod@example.com',
+            'email' => 'mod@mail.ru',
         ]);
         $moderator->roles()->sync([Role::where('slug', 'moderator')->value('id')]);
 
