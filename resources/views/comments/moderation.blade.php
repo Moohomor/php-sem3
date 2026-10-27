@@ -19,18 +19,26 @@
             <p style="margin-top:6px; line-height:1.5;">{{ $comment->content }}</p>
 
             <div style="margin-top:10px;">
-                <form method="POST" action="{{ route('comments.approve', $comment) }}" style="display:inline; margin-right:8px;">
-                    @csrf
-                    <button type="submit"
-                            style="padding:6px 14px; background:#27ae60; color:#fff; border:none; border-radius:6px; cursor:pointer;">Принять</button>
-                </form>
+                @can('approve', $comment)
+                    <form method="POST" action="{{ route('comments.approve', $comment) }}" style="display:inline; margin-right:8px;">
+                        @csrf
+                        <button type="submit"
+                                style="padding:6px 14px; background:#27ae60; color:#fff; border:none; border-radius:6px; cursor:pointer;">Принять</button>
+                    </form>
+                @endcan
 
-                <form method="POST" action="{{ route('comments.reject', $comment) }}" style="display:inline;"
-                      onsubmit="return confirm('Отклонить и удалить комментарий?');">
-                    @csrf
-                    <button type="submit"
-                            style="padding:6px 14px; background:#c0392b; color:#fff; border:none; border-radius:6px; cursor:pointer;">Отклонить</button>
-                </form>
+                @can('reject', $comment)
+                    <form method="POST" action="{{ route('comments.reject', $comment) }}" style="display:inline;"
+                          onsubmit="return confirm('Отклонить и удалить комментарий?');">
+                        @csrf
+                        <button type="submit"
+                                style="padding:6px 14px; background:#c0392b; color:#fff; border:none; border-radius:6px; cursor:pointer;">Отклонить</button>
+                    </form>
+                @endcan
+
+                @cannot('approve', $comment)
+                    <small style="color:#777;">Свой комментарий — его одобрит другой модератор.</small>
+                @endcannot
             </div>
         </div>
     @empty

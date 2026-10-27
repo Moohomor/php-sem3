@@ -13,6 +13,15 @@ use Illuminate\Support\ServiceProvider;
 class AuthServiceProvider extends ServiceProvider
 {
     /**
+     * Способы, которые модератор не может применить к СВОИМ комментариям:
+     * иначе он сам себя правит и сам себя одобряет.
+     *
+     * Для них хук Gate::before не решает исход — вердикт остаётся за политикой
+     * CommentPolicy, которая возвращает false для собственных комментариев.
+     */
+    private const SELF_RESTRICTED_ABILITIES = ['update', 'approve', 'reject'];
+
+    /**
      * Register services.
      */
     public function register(): void
@@ -30,10 +39,25 @@ class AuthServiceProvider extends ServiceProvider
 
         /*
          * ЛР7: хук шлюза, который проверяется ПЕРЕД всеми остальными проверками.
-         * Модератору доступны любые действия без исключения.
+         * Модератору доступны любые действия без исключения — кроме действий
+         * над собственными комментариями: там решение принимает политика.
          */
-        Gate::before(function (User $user, string $ability) {
-            return $user->isModerator() ? true : null;
+        Gate::before(function (User $user, string $ability, array $arguments = []) {
+            if (! $user->isModerator()) {
+                return null;
+            }
+
+            $comment = $arguments[0] ?? null;
+
+            /* Свой комментарий: отдаём проверку политике, чтобы получить 403. */
+            if ($comment instanceof Comment
+                && $comment->user_id === $user->id
+                && in_array($ability, self::SELF_RESTRICTED_ABILITIES, true)
+            ) {
+                return null;
+            }
+
+            return true;
         });
 
         /* Управление новостями — только модератор (используется в middleware can:manage-articles) */

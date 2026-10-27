@@ -151,4 +151,82 @@ class CommentAuthorizationTest extends TestCase
             ->get(route('news.show', $article->id))
             ->assertSee(route('comments.edit', $comment), false);
     }
+
+    public function test_moderator_cannot_edit_own_comment(): void
+    {
+        $moderator = User::factory()->moderator()->create();
+        $comment = Comment::factory()->unmoderated()->create(['user_id' => $moderator->id]);
+
+        $this->actingAs($moderator)
+            ->get(route('comments.edit', $comment))
+            ->assertForbidden();
+
+        $this->actingAs($moderator)
+            ->put(route('comments.update', $comment), ['content' => 'Сам себя поправил'])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('comments', [
+            'id' => $comment->id,
+            'content' => $comment->content,
+        ]);
+    }
+
+    public function test_moderator_cannot_approve_own_comment(): void
+    {
+        $moderator = User::factory()->moderator()->create();
+        $comment = Comment::factory()->unmoderated()->create(['user_id' => $moderator->id]);
+
+        $this->actingAs($moderator)
+            ->post(route('comments.approve', $comment))
+            ->assertForbidden();
+
+        $this->assertFalse($comment->fresh()->is_moderated);
+    }
+
+    public function test_moderator_cannot_reject_own_comment(): void
+    {
+        $moderator = User::factory()->moderator()->create();
+        $comment = Comment::factory()->unmoderated()->create(['user_id' => $moderator->id]);
+
+        $this->actingAs($moderator)
+            ->post(route('comments.reject', $comment))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('comments', ['id' => $comment->id]);
+    }
+
+    public function test_moderator_still_moderates_other_authors_comments(): void
+    {
+        $moderator = User::factory()->moderator()->create();
+        $reader = User::factory()->reader()->create();
+        $comment = Comment::factory()->unmoderated()->create(['user_id' => $reader->id]);
+
+        $this->actingAs($moderator)
+            ->get(route('comments.edit', $comment))
+            ->assertOk();
+
+        $this->actingAs($moderator)
+            ->post(route('comments.approve', $comment))
+            ->assertRedirect(route('comments.moderation'));
+
+        $this->assertTrue($comment->fresh()->is_moderated);
+    }
+
+    public function test_moderation_queue_shows_own_comment_without_buttons(): void
+    {
+        $moderator = User::factory()->moderator()->create();
+        $own = Comment::factory()->unmoderated()->create([
+            'user_id' => $moderator->id,
+            'content' => 'Свой комментарий модератора',
+        ]);
+
+        $response = $this->actingAs($moderator)->get(route('comments.moderation'));
+
+        // Свой комментарий виден, но кнопок модерации у него нет.
+        $response->assertOk()
+            ->assertSee('Свой комментарий модератора')
+            ->assertDontSee(route('comments.approve', $own), false)
+            ->assertDontSee(route('comments.reject', $own), false)
+            ->assertSee('его одобрит другой модератор');
+    }
 }

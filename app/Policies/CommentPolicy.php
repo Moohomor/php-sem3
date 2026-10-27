@@ -32,11 +32,31 @@ class CommentPolicy
     }
 
     /**
-     * Редактирование: автор комментария или модератор.
+     * Редактирование: только автор комментария.
+     *
+     * Модератор не правит собственные комментарии — даже как их автор
+     * (разделение прав: модератор не должен быть судьёй самому себе).
+     * Чужие комментарии модератор править может, это проверяет Gate::before.
      */
     public function update(User $user, Comment $comment): bool
     {
-        return $comment->user_id === $user->id || $user->isModerator();
+        return ! $user->isModerator() && $comment->user_id === $user->id;
+    }
+
+    /**
+     * Одобрение комментария: модератор, но не его автор.
+     */
+    public function approve(User $user, Comment $comment): bool
+    {
+        return $user->isModerator() && $comment->user_id !== $user->id;
+    }
+
+    /**
+     * Отклонение комментария: модератор, но не его автор.
+     */
+    public function reject(User $user, Comment $comment): bool
+    {
+        return $user->isModerator() && $comment->user_id !== $user->id;
     }
 
     /**

@@ -68,7 +68,7 @@ class CommentController extends Controller
     /** ЛР9: принять комментарий. */
     public function approve(Comment $comment): RedirectResponse
     {
-        Gate::authorize('moderate-comments');
+        Gate::authorize('approve', $comment);
 
         $comment->update(['is_moderated' => true]);
 
@@ -79,7 +79,7 @@ class CommentController extends Controller
     /** ЛР9: отклонить (удалить) комментарий. */
     public function reject(Comment $comment): RedirectResponse
     {
-        Gate::authorize('moderate-comments');
+        Gate::authorize('reject', $comment);
 
         $comment->delete();
 
