@@ -17,13 +17,21 @@ class ArticleCreated implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public Article $article;
+    /*
+     * Храним снимок данных, а не Eloquent-модель: событие уходит в очередь,
+     * а к моменту работы воркера статья при удалении уже отсутствует в БД.
+     * SerializesModels восстановил бы модель через firstOrFail и задание
+     * молча удалилось бы (deleteWhenMissingModels у BroadcastEvent).
+     */
+    public ?int $articleId;
+    public string $articleTitle;
     public bool $del;
 
     public function __construct(Article $article, bool $del = false)
     {
-        $this->article = $article;
-        $this->del=$del;
+        $this->articleId = $article->id;
+        $this->articleTitle = $article->title;
+        $this->del = $del;
     }
 
     /**
@@ -54,8 +62,8 @@ class ArticleCreated implements ShouldBroadcast
     {
         return [
             'article' => [
-                'id' => $this->article->id,
-                'title' => $this->article->title,
+                'id' => $this->articleId,
+                'title' => $this->articleTitle,
                 'del' => $this->del
             ],
         ];
