@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\TrackArticleView;
 use App\Support\ErrorPage;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -10,12 +12,23 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        /* ЛР14: посредник учёта просмотров статьи. */
+        $middleware->alias([
+            'track.article' => TrackArticleView::class,
+        ]);
+    })
+    ->withSchedule(function (Schedule $schedule): void {
+        /*
+         * ЛР14: по заданию команда статистики запускается каждую минуту.
+         * withoutOverlapping не даёт двум копиям отчёта работать одновременно.
+         */
+        $schedule->command('report:usage')->everyMinute()->withoutOverlapping();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

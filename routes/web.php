@@ -4,6 +4,7 @@ use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\MainController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -62,10 +63,16 @@ Route::middleware(['auth:sanctum', 'can:manage-articles'])->prefix('news')->grou
 
 /* Публичный просмотр отдельной статьи — объявлен ПОСЛЕ группы с /news/create,
    чтобы маршрут /news/{article} не перехватывал /news/create (был баг 404). */
-Route::get('/news/{article}', [ArticleController::class, 'show'])->name('news.show');
+Route::get('/news/{article}', [ArticleController::class, 'show'])
+    ->middleware('track.article')
+    ->name('news.show');
 
 /* ---------- Комментарии (ДЗ3/ДЗ4): создаёт авторизованный, правят автор/модератор ---------- */
 Route::middleware('auth:sanctum')->group(function () {
+    /* ЛР12: переход по уведомлению отмечает его прочитанным и открывает статью. */
+    Route::get('/notifications/{notification}/read', [NotificationController::class, 'read'])
+        ->name('notifications.read');
+
     Route::get('/comments', [CommentController::class, 'index'])->name('comments.index');
     Route::post('/comments', [CommentController::class, 'store'])->name('comments.store');
 

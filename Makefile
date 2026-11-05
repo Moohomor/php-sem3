@@ -20,6 +20,7 @@ MODERATED   ?=
 PENDING     ?=
 FILTER      ?=
 FAILED      ?=
+DATE        ?=
 
 .DEFAULT_GOAL := help
 
@@ -32,6 +33,7 @@ HAVE_NODE := $(shell command -v npm >/dev/null 2>&1 && echo yes)
         user user-list user-password moderator reader roles tokens \
         demo-data queue-work queue-status queue-status-failed queue-retry queue-forget queue-flush \
         mail-check broadcast-check doctor test test-filter build assets logs logs-tail \
+        schedule-run report-usage \
         npm-install npm-dev pint check clean
 
 help: ## Показать справку
@@ -53,7 +55,7 @@ setup: install ## Полная первичная настройка проек�
 	  "test -f .env || cp .env.example .env"
 	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c "php artisan key:generate --ansi"
 	$(MAKE) migrate
-	npm-install
+	$(MAKE) npm-install
 	$(MAKE) build
 	$(MAKE) seed
 	@echo ""
@@ -61,7 +63,7 @@ setup: install ## Полная первичная настройка проек�
 
 install: ## Установить зависимости composer и npm
 	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) composer install --no-interaction
-	npm-install
+	$(MAKE) npm-install
 
 npm-install: ## Установить зависимости фронтенда
 ifdef HAVE_NODE
@@ -142,7 +144,7 @@ tokens: ## Показать выданные Sanctum-токены
 ## ---------------------------------------------------------------- очередь (ЛР10)
 
 queue-work: ## Запустить воркер очереди (в отдельном терминале)
-	docker run --rm -it $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c \
+	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c \
 	  "php artisan queue:work database --sleep=1 --tries=3"
 
 queue-status: ## Показать очередь: ожидающие, в работе, упавшие
@@ -155,9 +157,9 @@ queue-retry: ## Повторить упавшие задания (make queue-ret
 	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c \
 	  "php artisan queue:retry '$(or $(FAILED),all)'"
 
-queue-forget: ## Удалить упавшие задания из списка (make queue-forget FAILED=ID)
+queue-forget: ## Удалить упавшие задания (make queue-forget FAILED=ID, FAILED=all — очистить все)
 	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c \
-	  "php artisan queue:forget '$(or $(FAILED),all)'"
+	  "if [ '$(or $(FAILED),all)' = 'all' ]; then php artisan queue:flush; else php artisan queue:forget '$(FAILED)'; fi"
 
 queue-flush: ## Удалить все упавшие задания без повторного запуска
 	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c "php artisan queue:flush"
@@ -171,6 +173,15 @@ mail-check: ## Показать настройки SMTP (make mail-check TO=you@
 broadcast-check: ## Показать настройки Pusher (make broadcast-check ARTICLE=1 — отправить событие)
 	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c \
 	  "php artisan broadcast:check$(if $(ARTICLE), --dispatch='$(ARTICLE)',)"
+
+## ---------------------------------------------------------------- планировщик (ЛР14)
+
+schedule-run: ## Запустить планировщик один раз (все задачи, готовые к выполнению)
+	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c "php artisan schedule:run"
+
+report-usage: ## Отправить статистику модераторам (make report-usage DATE=2026-10-29)
+	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c \
+	  "php artisan report:usage$(if $(DATE), --date='$(DATE)',)"
 
 doctor: ## Общая диагностика: миграции, БД, роли, почта, Pusher
 	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c "php artisan doctor"
@@ -217,11 +228,12 @@ endif
 ## ---------------------------------------------------------------- тесты и логи
 
 test: ## Запустить все тесты
-	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c "php artisan test"
+	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c \
+	  "php artisan config:clear && php artisan test"
 
 test-filter: ## Запустить тесты по фильтру (make test-filter FILTER=CommentAuthorization)
 	docker run --rm $(USER_IDS) -v $(PROJECT):/app -w /app $(IMAGE) bash -c \
-	  "php artisan test --filter='$(FILTER)'"
+	  "php artisan config:clear && php artisan test --filter='$(FILTER)'"
 
 check: ## doctor + test: быстрая проверка перед сдачей
 	$(MAKE) doctor

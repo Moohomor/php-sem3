@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\Comment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -51,6 +52,9 @@ class CommentController extends Controller
 
         Comment::create($validated);
 
+        /* ЛР13: страница статьи кэшируется — сбрасываем её после нового комментария. */
+        $this->forgetArticleCache($validated['article_id']);
+
         return redirect()->route('news.show', $validated['article_id'])
             ->with('success', 'Комментарий добавлен и ожидает модерации.');
     }
@@ -72,6 +76,9 @@ class CommentController extends Controller
 
         $comment->update(['is_moderated' => true]);
 
+        /* ЛР13: комментарий стал видимым — обновляем кэш страницы статьи. */
+        $this->forgetArticleCache($comment->article_id);
+
         return redirect()->route('comments.moderation')
             ->with('success', 'Комментарий принят и опубликован.');
     }
@@ -82,6 +89,9 @@ class CommentController extends Controller
         Gate::authorize('reject', $comment);
 
         $comment->delete();
+
+        /* ЛР13: удалённый комментарий больше не должен попадать в кэш. */
+        $this->forgetArticleCache($comment->article_id);
 
         return redirect()->route('comments.moderation')
             ->with('success', 'Комментарий отклонён и удалён.');
@@ -116,6 +126,9 @@ class CommentController extends Controller
 
         $comment->update($validated);
 
+        /* ЛР13: текст комментария изменился — чистим кэш страницы статьи. */
+        $this->forgetArticleCache($comment->article_id);
+
         return redirect()->route('news.show', $comment->article_id)
             ->with('success', 'Комментарий обновлён.');
     }
@@ -128,7 +141,16 @@ class CommentController extends Controller
 
         $comment->delete();
 
+        /* ЛР13: удалённый комментарий больше не должен попадать в кэш. */
+        $this->forgetArticleCache($articleId);
+
         return redirect()->route('news.show', $articleId)
             ->with('success', 'Комментарий удалён.');
+    }
+
+    /** ЛР13: сбрасывает кэш страницы статьи после изменения комментариев. */
+    private function forgetArticleCache(int $articleId): void
+    {
+        Cache::forget('news.show.'.$articleId);
     }
 }

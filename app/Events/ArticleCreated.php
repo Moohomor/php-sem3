@@ -18,10 +18,12 @@ class ArticleCreated implements ShouldBroadcast
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public Article $article;
+    public bool $del;
 
-    public function __construct(Article $article)
+    public function __construct(Article $article, bool $del = false)
     {
         $this->article = $article;
+        $this->del=$del;
     }
 
     /**
@@ -54,6 +56,7 @@ class ArticleCreated implements ShouldBroadcast
             'article' => [
                 'id' => $this->article->id,
                 'title' => $this->article->title,
+                'del' => $this->del
             ],
         ];
     }

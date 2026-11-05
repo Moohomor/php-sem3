@@ -12,6 +12,16 @@
         header h1 { font-size: 1.4rem; }
         nav a { color: #ecf0f1; text-decoration: none; margin-left: 24px; font-size: 1rem; transition: color .2s; }
         nav a:hover { color: #3498db; }
+        .notification-menu { position: relative; display: inline-block; margin-left: 24px; }
+        .notification-menu summary { color: #ecf0f1; cursor: pointer; list-style: none; font-size: 1rem; }
+        .notification-menu summary::-webkit-details-marker { display: none; }
+        .notification-menu summary:hover { color: #3498db; }
+        .notification-badge { display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 4px; border-radius: 10px; background: #e74c3c; color: #fff; font-size: .78rem; text-align: center; }
+        .notification-list { position: absolute; right: 0; top: 28px; z-index: 50; width: 320px; max-height: 360px; overflow-y: auto; padding: 8px 0; margin: 0; background: #fff; color: #333; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.25); list-style: none; text-align: left; }
+        .notification-list li { padding: 0; }
+        .notification-list a { display: block; margin: 0; padding: 10px 14px; color: #2c3e50; font-size: .92rem; text-decoration: none; }
+        .notification-list a:hover { background: #f4f6f9; color: #2c3e50; }
+        .notification-list .empty { padding: 10px 14px; color: #777; font-size: .9rem; }
         main { flex: 1; max-width: 900px; width: 100%; margin: 30px auto; padding: 0 20px; }
         footer { background: #2c3e50; color: #bdc3c7; text-align: center; padding: 16px; font-size: .9rem; }
     </style>
@@ -26,6 +36,28 @@
             <a href="{{ route("news") }}">Новости</a>
             @auth
                 <span style="color:#ecf0f1;">{{ Auth::user()->name }}</span>
+                {{-- ЛР12: выпадающий список непрочитанных уведомлений с количеством. --}}
+                @php
+                    $unreadCount = Auth::user()->unreadNotifications()->count();
+                    $unreadNotifications = Auth::user()->unreadNotifications()->latest()->take(10)->get();
+                @endphp
+                <details class="notification-menu">
+                    <summary>
+                        Уведомления
+                        <span class="notification-badge" aria-label="Непрочитанных уведомлений">{{ $unreadCount }}</span>
+                    </summary>
+                    <ul class="notification-list">
+                        @forelse ($unreadNotifications as $notification)
+                            <li>
+                                <a href="{{ route('notifications.read', $notification->id) }}">
+                                    {{ $notification->data['article_title'] ?? 'Новая статья' }}
+                                </a>
+                            </li>
+                        @empty
+                            <li class="empty">Непрочитанных уведомлений нет</li>
+                        @endforelse
+                    </ul>
+                </details>
                 @can('create', App\Models\Comment::class)
                     <a href="{{ route("comments.create") }}">Добавить комментарий</a>
                 @endcan

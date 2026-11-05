@@ -22,6 +22,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('comments', function (Blueprint $table) {
+            /* SQLite не удаляет индекс автоматически вместе с колонкой. */
+            $table->dropIndex(['is_moderated']);
             $table->dropColumn('is_moderated');
         });
     }
